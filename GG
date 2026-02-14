@@ -1,0 +1,408 @@
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+
+pcall(function()
+    CoreGui:FindFirstChild("TsunamiMenu"):Destroy()
+end)
+
+local Colors = {
+    Background = Color3.fromRGB(15, 15, 15),
+    Secondary = Color3.fromRGB(30, 30, 30),
+    Accent = Color3.fromRGB(80, 80, 80),
+    Text = Color3.fromRGB(220, 220, 220),
+    Highlight = Color3.fromRGB(100, 100, 100),
+    Success = Color3.fromRGB(70, 150, 70),
+    Danger = Color3.fromRGB(150, 70, 70),
+    Warning = Color3.fromRGB(180, 140, 50)
+}
+
+-- 🔥 Jump eliminado
+local Features = {
+    WalkSpeed = 16,
+    AutoRebirth = false,
+    AutoUpgrade = false,
+    AutoBuy = false
+}
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "TsunamiMenu"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.DisplayOrder = 999
+ScreenGui.Parent = CoreGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainMenu"
+MainFrame.Size = UDim2.new(0, 350, 0, 400)
+MainFrame.Position = UDim2.new(0, 50, 0, 50)
+MainFrame.BackgroundColor3 = Colors.Background
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+
+local Corner = Instance.new("UICorner")
+Corner.CornerRadius = UDim.new(0, 8)
+Corner.Parent = MainFrame
+
+local Shadow = Instance.new("ImageLabel")
+Shadow.Name = "Shadow"
+Shadow.AnchorPoint = Vector2.new(0.5, 0.5)
+Shadow.BackgroundTransparency = 1
+Shadow.Position = UDim2.new(0.5, 0, 0.5, 0)
+Shadow.Size = UDim2.new(1, 30, 1, 30)
+Shadow.ZIndex = -1
+Shadow.Image = "rbxassetid://6014261993"
+Shadow.ImageColor3 = Color3.fromRGB(0, 0, 0)
+Shadow.ImageTransparency = 0.4
+Shadow.ScaleType = Enum.ScaleType.Slice
+Shadow.SliceCenter = Rect.new(49, 49, 450, 450)
+Shadow.Parent = MainFrame
+
+local TitleBar = Instance.new("Frame")
+TitleBar.Size = UDim2.new(1, 0, 0, 45)
+TitleBar.BackgroundColor3 = Colors.Secondary
+TitleBar.BorderSizePixel = 0
+TitleBar.Parent = MainFrame
+
+local TitleCorner = Instance.new("UICorner")
+TitleCorner.CornerRadius = UDim.new(0, 8)
+TitleCorner.Parent = TitleBar
+
+local TitleText = Instance.new("TextLabel")
+TitleText.Size = UDim2.new(1, -60, 1, 0)
+TitleText.Position = UDim2.new(0, 15, 0, 0)
+TitleText.BackgroundTransparency = 1
+TitleText.Text = "TSUNAMI HUB"
+TitleText.TextColor3 = Colors.Text
+TitleText.TextSize = 20
+TitleText.Font = Enum.Font.GothamBold
+TitleText.TextXAlignment = Enum.TextXAlignment.Left
+TitleText.Parent = TitleBar
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 32, 0, 32)
+CloseBtn.Position = UDim2.new(1, -37, 0, 6)
+CloseBtn.BackgroundColor3 = Colors.Danger
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Colors.Text
+CloseBtn.TextSize = 14
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.Parent = TitleBar
+
+Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 6)
+
+CloseBtn.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+local MinBtn = Instance.new("TextButton")
+MinBtn.Size = UDim2.new(0, 32, 0, 32)
+MinBtn.Position = UDim2.new(1, -74, 0, 6)
+MinBtn.BackgroundColor3 = Colors.Accent
+MinBtn.Text = "-"
+MinBtn.TextColor3 = Colors.Text
+MinBtn.TextSize = 18
+MinBtn.Font = Enum.Font.GothamBold
+MinBtn.Parent = TitleBar
+
+Instance.new("UICorner", MinBtn).CornerRadius = UDim.new(0, 6)
+
+local minimized = false
+local originalSize = MainFrame.Size
+
+local ContentFrame = Instance.new("ScrollingFrame")
+ContentFrame.Size = UDim2.new(1, -20, 1, -60)
+ContentFrame.Position = UDim2.new(0, 10, 0, 55)
+ContentFrame.BackgroundTransparency = 1
+ContentFrame.ScrollBarThickness = 4
+ContentFrame.ScrollBarImageColor3 = Colors.Accent
+ContentFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+ContentFrame.Parent = MainFrame
+
+MinBtn.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    if minimized then
+        originalSize = MainFrame.Size
+        ContentFrame.Visible = false
+        MainFrame.Size = UDim2.new(0, 350, 0, 45)
+        MinBtn.Text = "+"
+    else
+        ContentFrame.Visible = true
+        MainFrame.Size = originalSize
+        MinBtn.Text = "-"
+    end
+end)
+
+local UIList = Instance.new("UIListLayout")
+UIList.Padding = UDim.new(0, 12)
+UIList.Parent = ContentFrame
+
+UIList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    ContentFrame.CanvasSize = UDim2.new(0, 0, 0, UIList.AbsoluteContentSize.Y + 20)
+end)
+
+local function CreateSection(text)
+    local Section = Instance.new("TextLabel")
+    Section.Size = UDim2.new(1, 0, 0, 25)
+    Section.BackgroundTransparency = 1
+    Section.Text = text
+    Section.TextColor3 = Colors.Highlight
+    Section.TextSize = 13
+    Section.Font = Enum.Font.GothamBold
+    Section.TextXAlignment = Enum.TextXAlignment.Left
+    Section.Parent = ContentFrame
+end
+
+local function CreateToggle(text, featureKey, callback)
+    local Frame = Instance.new("Frame")
+    Frame.Size = UDim2.new(1, 0, 0, 50)
+    Frame.BackgroundColor3 = Colors.Secondary
+    Frame.BorderSizePixel = 0
+    Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 6)
+
+    local Label = Instance.new("TextLabel")
+    Label.Size = UDim2.new(0.6, -10, 1, 0)
+    Label.Position = UDim2.new(0, 12, 0, 0)
+    Label.BackgroundTransparency = 1
+    Label.Text = text
+    Label.TextColor3 = Colors.Text
+    Label.TextSize = 14
+    Label.Font = Enum.Font.GothamSemibold
+    Label.TextXAlignment = Enum.TextXAlignment.Left
+    Label.Parent = Frame
+
+    local ToggleBtn = Instance.new("TextButton")
+    ToggleBtn.Size = UDim2.new(0, 60, 0, 30)
+    ToggleBtn.Position = UDim2.new(1, -70, 0.5, -15)
+    ToggleBtn.BackgroundColor3 = Colors.Danger
+    ToggleBtn.Text = "OFF"
+    ToggleBtn.TextColor3 = Colors.Text
+    ToggleBtn.TextSize = 12
+    ToggleBtn.Font = Enum.Font.GothamBold
+    ToggleBtn.Parent = Frame
+    Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(0, 4)
+
+    local state = false
+
+    ToggleBtn.MouseButton1Click:Connect(function()
+        state = not state
+        Features[featureKey] = state
+        ToggleBtn.Text = state and "ON" or "OFF"
+        TweenService:Create(ToggleBtn, TweenInfo.new(0.2), {
+            BackgroundColor3 = state and Colors.Success or Colors.Danger
+        }):Play()
+        if callback then callback(state) end
+    end)
+
+    Frame.Parent = ContentFrame
+end
+
+local function CreateSlider(text, min, max, default, callback)
+    local Frame = Instance.new("Frame")
+    Frame.Size = UDim2.new(1, 0, 0, 70)
+    Frame.BackgroundColor3 = Colors.Secondary
+    Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 6)
+
+    local Label = Instance.new("TextLabel")
+    Label.Size = UDim2.new(1, -20, 0, 25)
+    Label.Position = UDim2.new(0, 12, 0, 5)
+    Label.BackgroundTransparency = 1
+    Label.Text = text .. ": " .. default
+    Label.TextColor3 = Colors.Text
+    Label.TextSize = 13
+    Label.Font = Enum.Font.GothamSemibold
+    Label.TextXAlignment = Enum.TextXAlignment.Left
+    Label.Parent = Frame
+
+    local SliderBg = Instance.new("Frame")
+    SliderBg.Size = UDim2.new(1, -24, 0, 8)
+    SliderBg.Position = UDim2.new(0, 12, 0, 40)
+    SliderBg.BackgroundColor3 = Colors.Background
+    SliderBg.BorderSizePixel = 0
+    SliderBg.Parent = Frame
+    Instance.new("UICorner", SliderBg).CornerRadius = UDim.new(0, 4)
+
+    local SliderFill = Instance.new("Frame")
+    SliderFill.Size = UDim2.new((default - min) / (max - min), 0, 1, 0)
+    SliderFill.BackgroundColor3 = Colors.Highlight
+    SliderFill.BorderSizePixel = 0
+    SliderFill.Parent = SliderBg
+    Instance.new("UICorner", SliderFill).CornerRadius = UDim.new(0, 4)
+
+    local dragging = false
+
+    local function updateSlider(input)
+        local pos = math.clamp((input.Position.X - SliderBg.AbsolutePosition.X) / SliderBg.AbsoluteSize.X, 0, 1)
+        local value = math.floor(min + (max - min) * pos)
+        SliderFill.Size = UDim2.new(pos, 0, 1, 0)
+        Label.Text = text .. ": " .. value
+        callback(value)
+    end
+
+    SliderBg.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            updateSlider(input)
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+            updateSlider(input)
+        end
+    end)
+
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = false
+        end
+    end)
+
+    Frame.Parent = ContentFrame
+end
+
+local function CreateActionButton(text, callback, color)
+    local Frame = Instance.new("Frame")
+    Frame.Size = UDim2.new(1, 0, 0, 45)
+    Frame.BackgroundColor3 = Colors.Secondary
+    Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 6)
+
+    local Button = Instance.new("TextButton")
+    Button.Size = UDim2.new(1, -20, 0, 35)
+    Button.Position = UDim2.new(0, 10, 0.5, -17)
+    Button.BackgroundColor3 = color or Colors.Accent
+    Button.Text = text
+    Button.TextColor3 = Colors.Text
+    Button.TextSize = 14
+    Button.Font = Enum.Font.GothamBold
+    Button.Parent = Frame
+    Instance.new("UICorner", Button).CornerRadius = UDim.new(0, 4)
+
+    Button.MouseButton1Click:Connect(function()
+        callback()
+    end)
+
+    Frame.Parent = ContentFrame
+end
+
+local Events = ReplicatedStorage:WaitForChild("Events")
+
+CreateSection("🌊 TSUNAMI CONTROL")
+
+CreateActionButton("Eliminar Olas", function()
+    pcall(function()
+        local tsunamis = Workspace:FindFirstChild("Tsunamis")
+        if tsunamis then
+            tsunamis:Destroy()
+        end
+    end)
+end, Colors.Danger)
+
+CreateSection("🤖 AUTO")
+
+CreateToggle("Auto Rebirth", "AutoRebirth", function(state)
+    if state then
+        task.spawn(function()
+            while Features.AutoRebirth do
+                pcall(function()
+                    if Events:FindFirstChild("RequestRebirth") then
+                        Events.RequestRebirth:FireServer()
+                    end
+                end)
+                task.wait(2)
+            end
+        end)
+    end
+end)
+
+CreateToggle("Auto Upgrade Base", "AutoUpgrade", function(state)
+    if state then
+        task.spawn(function()
+            while Features.AutoUpgrade do
+                pcall(function()
+                    if Events:FindFirstChild("RequestBaseUpgrade") then
+                        Events.RequestBaseUpgrade:FireServer()
+                    end
+                end)
+                task.wait(3)
+            end
+        end)
+    end
+end)
+
+CreateToggle("Auto Buy Carry", "AutoBuy", function(state)
+    if state then
+        task.spawn(function()
+            while Features.AutoBuy do
+                pcall(function()
+                    if Events:FindFirstChild("PurchaseCarry") then
+                        Events.PurchaseCarry:FireServer()
+                    end
+                end)
+                task.wait(5)
+            end
+        end)
+    end
+end)
+
+CreateSection("👑 VIP")
+
+CreateActionButton("Ser Vip", function()
+    pcall(function()
+        local vipFolder = Workspace:FindFirstChild("VIP")
+        if vipFolder then
+            vipFolder:Destroy()
+        end
+    end)
+end, Colors.Warning)
+
+CreateSection("⚡ MOVIMIENTO")
+
+CreateSlider("WalkSpeed", 16, 500, 16, function(value)
+    Features.WalkSpeed = value
+end)
+
+local function setupCharacter(character)
+    local humanoid = character:WaitForChild("Humanoid")
+
+    humanoid.WalkSpeed = Features.WalkSpeed
+
+    humanoid:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
+        if humanoid.WalkSpeed ~= Features.WalkSpeed then
+            humanoid.WalkSpeed = Features.WalkSpeed
+        end
+    end)
+end
+
+if LocalPlayer.Character then
+    setupCharacter(LocalPlayer.Character)
+end
+
+LocalPlayer.CharacterAdded:Connect(setupCharacter)
+
+RunService.RenderStepped:Connect(function()
+    if LocalPlayer.Character then
+        local humanoid = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            if humanoid.WalkSpeed ~= Features.WalkSpeed then
+                humanoid.WalkSpeed = Features.WalkSpeed
+            end
+        end
+    end
+end)
+
+UserInputService.InputBegan:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.Insert then
+        MainFrame.Visible = not MainFrame.Visible
+    end
+end)
+
+print("🌊 Tsunami Hub cargado | INSERT para mostrar/ocultar")
